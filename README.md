@@ -1,59 +1,199 @@
-# GSE282103 Cancer Vaccine & Gene Prioritization Pipeline
-**Researcher:** Elham Khalesi (الهام خالصی)
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GSE282103: siSOWAHA vs siNC</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f5f7fa;
+      color: #1f2937;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 24px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      margin-bottom: 20px;
+      padding: 14px;
+      background: #f9fafb;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 220px;
+    }
+    .chart-box {
+      position: relative;
+      height: 420px;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid #e5e7eb;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    th {
+      background: #f3f4f6;
+    }
+    .note {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>GSE282103: siSOWAHA vs siNC</h1>
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/EngElhamKhalesi/GSE282103-Pipeline/blob/main/notebooks/run_pipeline.ipynb)
+    <div class="controls">
+      <div class="control-group">
+        <label for="lfcSlider">|log2FC| threshold: <strong id="lfcVal">1.0</strong></label>
+        <input id="lfcSlider" type="range" min="0" max="4" step="0.2" value="1.0" />
+      </div>
+      <div class="control-group">
+        <label for="pvalSlider">Max p-value: <strong id="pvalVal">0.05</strong></label>
+        <input id="pvalSlider" type="range" min="0.001" max="0.1" step="0.001" value="0.05" />
+      </div>
+    </div>
 
-# GSE282103 Exploratory RNA-seq Pipeline | Elham Khalesi
+    <div class="chart-box">
+      <canvas id="volcanoChart"></canvas>
+    </div>
 
-**Author / نویسنده: Elham Khalesi**
+    <table>
+      <thead>
+        <tr>
+          <th>Gene</th>
+          <th>log2FC</th>
+          <th>p-value</th>
+          <th>-log10(p)</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="geneTableBody"></tbody>
+    </table>
 
-## English
+    <p class="note">
+      Prepared by Elham Khalesi. Exploratory RNA-seq comparison of siSOWAHA vs siNC (sample display dataset; does not run Python pipelines or predict neoantigens/vaccines/therapeutic efficacy).
+    </p>
+  </div>
 
-### Overview and scientific scope
-This repository demonstrates an exploratory comparison of siSOWAHA versus siNC count columns, generating per-gene statistics, a volcano plot, and an annotation-keyword immune focus report. The included count matrix is **synthetic demonstration data**, not measurements downloaded from GEO and not biological evidence. This is not a cancer-vaccine design or efficacy pipeline, and keyword hits do not establish immune function, immunogenicity, causality, or clinical benefit. CPM plus log transform and Mann–Whitney testing is a simple exploratory method; with small replicate numbers it is not a substitute for count-aware DESeq2/edgeR models. Replace the demo matrix with verified raw counts and sample metadata before scientific interpretation.
+  <script>
+    const genes = [
+      { gene: "GENE1", log2FC: 2.8, pval: 0.0002 },
+      { gene: "GENE2", log2FC: -2.4, pval: 0.0008 },
+      { gene: "GENE3", log2FC: 1.9, pval: 0.003 },
+      { gene: "GENE4", log2FC: -1.7, pval: 0.006 },
+      { gene: "GENE5", log2FC: 1.4, pval: 0.015 },
+      { gene: "GENE6", log2FC: -1.2, pval: 0.025 },
+      { gene: "GENE7", log2FC: 0.8, pval: 0.01 },
+      { gene: "GENE8", log2FC: -0.6, pval: 0.04 },
+      { gene: "GENE9", log2FC: 1.6, pval: 0.08 },
+      { gene: "GENE10", log2FC: -1.5, pval: 0.09 },
+      { gene: "GENE11", log2FC: 0.4, pval: 0.2 },
+      { gene: "GENE12", log2FC: -0.3, pval: 0.5 },
+      { gene: "GENE13", log2FC: 2.1, pval: 0.001 },
+      { gene: "GENE14", log2FC: -2.0, pval: 0.002 },
+      { gene: "GENE15", log2FC: 0.1, pval: 0.8 }
+    ];
 
-### Push this project to GitHub
-1. Extract this ZIP and sign in to GitHub.
-2. Create a new empty repository (for example `GSE282103-online-pipeline`).
-3. In the extracted project folder run:
-   ```bash
-   git init
-   git add .
-   git commit -m "Add GSE282103 exploratory pipeline"
-   git branch -M main
-   git remote add origin https://github.com/YOUR-NAME/YOUR-REPOSITORY.git
-   git push -u origin main
-   ```
-4. Open the repository's **Actions** tab and enable workflows if GitHub asks.
+    const lfcSlider = document.getElementById("lfcSlider");
+    const pvalSlider = document.getElementById("pvalSlider");
+    const lfcVal = document.getElementById("lfcVal");
+    const pvalVal = document.getElementById("pvalVal");
+    const tbody = document.getElementById("geneTableBody");
 
-### Run online with GitHub Actions
-Open **Actions → Run GSE282103 exploratory pipeline → Run workflow → Run workflow**. The workflow installs `requirements.txt`, runs both scripts, and uploads an artifact named `GSE282103-pipeline-outputs`. Open the finished run and download that artifact from **Artifacts**.
+    const ctx = document.getElementById("volcanoChart").getContext("2d");
+    const chart = new Chart(ctx, {
+      type: "scatter",
+      data: {
+        datasets: [{
+          label: "Genes",
+          data: [],
+          backgroundColor: []
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          tooltip: {
+            callbacks: {
+              label: (context) => {
+                const d = context.raw;
+                return `${d.gene}: log2FC=${d.x}, p=${d.pval}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { title: { display: true, text: "log2 Fold Change (siSOWAHA vs siNC)" } },
+          y: { title: { display: true, text: "-log10(p-value)" } }
+        }
+      }
+    });
 
-### Run with Codespaces
-Choose **Code → Codespaces → Create codespace on main**. In the terminal run:
-```bash
-pip install -r requirements.txt
-python src/analyze_GSE282103.py --input data/GSE282103_gene_count_matrix.csv --outdir outputs
-python src/create_GSE282103_immune_report.py --input outputs/GSE282103_differential_expression.csv --annotations data/GSE282103_gene_count_matrix.csv --outdir outputs
-```
-Results appear in `outputs/`.
+    function updateDashboard() {
+      const lfcThresh = parseFloat(lfcSlider.value);
+      const pThresh = parseFloat(pvalSlider.value);
+      lfcVal.textContent = lfcThresh.toFixed(1);
+      pvalVal.textContent = pThresh.toFixed(3);
 
-### Run locally or in Termux
-Install Python 3.10+ and Git (Termux: `pkg update && pkg install python git`). Clone/download the repository, enter its folder, then run the same three commands above. On Android, use `python -m pip install -r requirements.txt`; some devices may need a current Termux package environment for scientific Python wheels.
+      const points = [];
+      const colors = [];
+      tbody.innerHTML = "";
 
-## فارسی
+      genes.forEach((g) => {
+        const negLog10P = -Math.log10(g.pval);
+        const isSig = Math.abs(g.log2FC) >= lfcThresh && g.pval <= pThresh;
+        const status = isSig ? (g.log2FC > 0 ? "Up" : "Down") : "Not Significant";
 
-### معرفی و دامنهٔ علمی
-این مخزن یک تحلیل اکتشافی برای مقایسهٔ ستون‌های شمارش siSOWAHA و siNC ارائه می‌کند و جدول آماری ژن‌ها، نمودار volcano و گزارش تمرکز ایمنی بر پایهٔ کلیدواژه‌های annotation می‌سازد. ماتریس همراه **دادهٔ مصنوعیِ نمایشی** است؛ دادهٔ واقعی GEO یا شواهد زیستی نیست. این پروژه طراحی واکسن سرطان یا سنجش اثربخشی واکسن انجام نمی‌دهد. تطبیق کلیدواژه، عملکرد ایمنی، ایمنی‌زایی، رابطهٔ علّی یا سود بالینی را اثبات نمی‌کند. روش CPM، تبدیل لگاریتمی و آزمون Mann–Whitney صرفاً اکتشافی است و با تعداد کم تکرار جایگزین مدل‌های مناسب شمارش مانند DESeq2/edgeR نمی‌شود. پیش از تفسیر علمی، ماتریس را با شمارش خام تأییدشده و فرادادهٔ نمونه‌ها جایگزین کنید.
+        points.push({ x: g.log2FC, y: Number(negLog10P.toFixed(2)), gene: g.gene, pval: g.pval });
+        colors.push(isSig ? (g.log2FC > 0 ? "#dc2626" : "#2563eb") : "#9ca3af");
 
-### بارگذاری پروژه در GitHub
-۱. فایل ZIP را استخراج و در GitHub وارد شوید. ۲. یک مخزن خالی بسازید. ۳. در پوشهٔ پروژه دستورهای `git init`، `git add .`، `git commit -m "Add GSE282103 exploratory pipeline"`، `git branch -M main`، سپس `git remote add origin https://github.com/نام‌کاربری/نام‌مخزن.git` و `git push -u origin main` را اجرا کنید. ۴. در تب **Actions** گردش‌کار را فعال کنید.
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${g.gene}</td>
+          <td>${g.log2FC}</td>
+          <td>${g.pval}</td>
+          <td>${negLog10P.toFixed(2)}</td>
+          <td>${status}</td>
+        `;
+        tbody.appendChild(tr);
+      });
 
-### اجرای آنلاین با GitHub Actions
-از **Actions → Run GSE282103 exploratory pipeline → Run workflow → Run workflow** اجرا را آغاز کنید. پس از پایان، وارد اجرای موفق شوید و فایل `GSE282103-pipeline-outputs` را از بخش **Artifacts** دریافت کنید.
+      chart.data.datasets[0].data = points;
+      chart.data.datasets[0].backgroundColor = colors;
+      chart.update();
+    }
 
-### اجرای آنلاین در Codespaces
-از **Code → Codespaces → Create codespace on main** محیط را باز کنید. در ترمینال `pip install -r requirements.txt` را اجرا کنید و سپس دو دستور اجرای اسکریپت در بخش Codespaces انگلیسی را وارد کنید. نتایج در پوشهٔ `outputs/` ذخیره می‌شوند.
-
-### اجرای محلی یا Termux
-Python 3.10 یا جدیدتر نصب کنید. در Termux با `pkg update && pkg install python git` ابزارها را نصب کنید؛ مخزن را دریافت و وارد پوشهٔ آن شوید. سپس `python -m pip install -r requirements.txt` و دو فرمان اجرای اسکریپت در راهنمای انگلیسی را اجرا کنید.
+    lfcSlider.addEventListener("input", updateDashboard);
+    pvalSlider.addEventListener("input", updateDashboard);
+    updateDashboard();
+  </script>
+</body>
+</html>
