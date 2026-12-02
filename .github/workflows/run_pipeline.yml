@@ -1,0 +1,38 @@
+name: Run GSE282103 Online Pipeline
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+    - name: Run statistical analysis
+      run: |
+        python src/analyze_GSE282103.py
+
+    - name: Run immune prioritization report
+      run: |
+        python src/create_GSE282103_immune_report.py
+
+    - name: Archive outputs
+      uses: actions/upload-artifact@v4
+      with:
+        name: GSE282103-Pipeline-Results
+        path: outputs/
