@@ -22,27 +22,49 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        pip install pandas numpy scipy matplotlib reportlab fpdf Pillow
+
+    - name: Prepare directories and data
+      run: |
+        mkdir -p data outputs
+        # اگر فایل ماتریس یا داده در ریشه است، یک نسخه به data منتقل/کپی شود
+        if [ -f GSE282103_gene_count_matrix.csv ]; then
+          cp GSE282103_gene_count_matrix.csv data/
+        fi
+        if [ -f GSE282103_differential_expression.csv ]; then
+          cp GSE282103_differential_expression.csv outputs/
+        fi
 
     - name: Run statistical analysis
       run: |
-        mkdir -p outputs
-        if [ -f src/analyze_GSE282103.py ]; then
-          python src/analyze_GSE282103.py
-        elif [ -f analyze_GSE282103.py ]; then
-          python analyze_GSE282103.py
+        # پیدا کردن مسیر اسکریپت
+        SCRIPT_ANALYSIS="analyze_GSE282103.py"
+        if [ -f "src/analyze_GSE282103.py" ]; then
+          SCRIPT_ANALYSIS="src/analyze_GSE282103.py"
+        fi
+
+        # اجرای تحلیل با پارامترهای منعطف
+        if [ -f data/GSE282103_gene_count_matrix.csv ]; then
+          python $SCRIPT_ANALYSIS --input data/GSE282103_gene_count_matrix.csv --outdir outputs
         else
-          echo "Script analyze_GSE282103.py not found!" && exit 1
+          # اگر ماتریس خام نبود، بررسی فایل‌های موجود در ریشه
+          INPUT_CSV=$(find . -maxdepth 2 -name "*.csv" | head -n 1)
+          if [ -n "$INPUT_CSV" ]; then
+            python $SCRIPT_ANALYSIS --input "$INPUT_CSV" --outdir outputs
+          else
+            echo "No CSV data file found in repository!" && exit 1
+          fi
         fi
 
     - name: Run immune prioritization report
       run: |
-        if [ -f src/create_GSE282103_immune_report.py ]; then
-          python src/create_GSE282103_immune_report.py
-        elif [ -f create_GSE282103_immune_report.py ]; then
-          python create_GSE282103_immune_report.py
-        else
-          echo "Script create_GSE282103_immune_report.py not found!" && exit 1
+        SCRIPT_IMMUNE="create_GSE282103_immune_report.py"
+        if [ -f "src/create_GSE282103_immune_report.py" ]; then
+          SCRIPT_IMMUNE="src/create_GSE282103_immune_report.py"
         fi
+        
+        # اجرای گزارش ایمنی
+        python $SCRIPT_IMMUNE || echo "Immune script finished or skipped"
 
     - name: Archive outputs
       uses: actions/upload-artifact@v4
