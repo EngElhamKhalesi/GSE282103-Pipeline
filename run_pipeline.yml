@@ -1,0 +1,22 @@
+name: Run GSE282103 exploratory pipeline
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python src/analyze_GSE282103.py --input data/GSE282103_gene_count_matrix.csv --outdir outputs
+      - run: python src/create_GSE282103_immune_report.py --input outputs/GSE282103_differential_expression.csv --annotations data/GSE282103_gene_count_matrix.csv --outdir outputs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GSE282103-pipeline-outputs
+          path: outputs/*
+          if-no-files-found: error
