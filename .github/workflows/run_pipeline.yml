@@ -25,14 +25,32 @@ jobs:
 
     - name: Run statistical analysis
       run: |
-        python src/analyze_GSE282103.py
+        mkdir -p outputs
+        if [ -f src/analyze_GSE282103.py ]; then
+          python src/analyze_GSE282103.py
+        elif [ -f analyze_GSE282103.py ]; then
+          python analyze_GSE282103.py
+        else
+          echo "Script analyze_GSE282103.py not found!" && exit 1
+        fi
 
     - name: Run immune prioritization report
       run: |
-        python src/create_GSE282103_immune_report.py
+        if [ -f src/create_GSE282103_immune_report.py ]; then
+          python src/create_GSE282103_immune_report.py
+        elif [ -f create_GSE282103_immune_report.py ]; then
+          python create_GSE282103_immune_report.py
+        else
+          echo "Script create_GSE282103_immune_report.py not found!" && exit 1
+        fi
 
     - name: Archive outputs
       uses: actions/upload-artifact@v4
       with:
         name: GSE282103-Pipeline-Results
-        path: outputs/
+        path: |
+          outputs/
+          *.pdf
+          *.jpg
+          *.png
+          *.csv
