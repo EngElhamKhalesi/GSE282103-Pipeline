@@ -1,3 +1,5 @@
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/EngElhamKhalesi/GSE282103-Pipeline/blob/main/notebooks/run_pipeline.ipynb)
+
 # GSE282103 Exploratory RNA-seq Pipeline | Elham Khalesi
 
 **Author / نویسنده: Elham Khalesi**
